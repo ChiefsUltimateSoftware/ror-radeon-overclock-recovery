@@ -74,7 +74,7 @@ ROR listens for relevant Windows display-driver and Windows Error Reporting even
 
 The target times are minimums; actual driver query time may delay a check.
 
-If a diagnostic check detects a recovery-eligible mismatch, the remaining checks are skipped and a new **60-second restoration countdown** begins. Otherwise, the final countdown begins after the fifth diagnostic check.
+If a diagnostic check detects a recovery-eligible mismatch, the remaining checks are skipped and a new **60-second restoration countdown** begins. If all five checks end without a recovery-eligible mismatch, ROR clears the fault indicator and immediately restarts its regular ten-minute silent reset monitoring without a restoration countdown or a GPU write. An interrupted startup check resumes first. An unavailable read is logged rather than treated as a confirmed reset.
 
 At the end of the countdown, ROR performs a fresh readback. It restores the imported tuning only if still needed and permitted by the active mode and safeguards. If the values already match, no write is performed.
 
@@ -109,11 +109,12 @@ ROR compares configured tuning values, not instantaneous GPU clock speed or volt
 flowchart TD
     A[Armed startup or recurring silent check] --> B[Read configured tuning]
     C[Windows GPU timeout] --> D[Read-only fault diagnostics]
-    D --> E[Eligible mismatch or final fault check]
+    D --> E{Recovery-eligible mismatch?}
     B --> F{Recovery needed?}
     F -- No --> K[Continue monitoring]
     F -- Yes --> G[60-second restore countdown]
-    E --> G
+    E -- Yes --> G
+    E -- No after five checks --> K
     G --> H[Fresh tuning and GPU validation]
     H --> I{Still eligible and safeguards pass?}
     I -- Yes --> J[Apply saved XML settings and verify]
@@ -398,6 +399,7 @@ ROR/
 ├── EngineSetup.ps1
 ├── Uninstall.cmd
 ├── README.txt
+├── README.md
 ├── assets/
 │   └── RadeonRecovery.ico
 └── src/
